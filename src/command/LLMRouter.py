@@ -70,6 +70,9 @@ class LLMRouter:
             headers=headers,
         ).json()
 
+        if 'error' in res:
+            log.error(res)
+
         choice = res["choices"][0]["message"]
 
         if choice.get("tool_calls"):

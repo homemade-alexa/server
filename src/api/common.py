@@ -151,6 +151,7 @@ async def process_stt(client_ip: str, command: str, filename: str, seq: int) -> 
             log.info(f"[STT] empty audio from {client_ip}")
     except Exception as e:
         log.error(f"[STT] background processing error: {e}")
+        log.exception("message")
     finally:
         if _wakeword_events.get(client_ip) is wakeword_ev:
             del _wakeword_events[client_ip]
