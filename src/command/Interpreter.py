@@ -1,23 +1,15 @@
 import importlib
 import logging
 import random
-import sys
 from enum import Enum
-from pathlib import Path
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 from command.IntentModule import CommandOutput
 from command.LLMRouter import LLMRouter
+from config import OPENAI_API_KEY, OPENAI_MODEL, OPENAI_SESSION_TIMEOUT
 from helpers.TTSHelper import TTSHelper
 from helpers.VoiceHelper import VoiceHelper
 
 logger = logging.getLogger(__name__)
-
-CONFIG_PATH = Path(__file__).parent.parent.parent / "config.toml"
 
 _MODULES = [
     'Alexa', 'Stop', 'NowyTemat', 'Godzina', 'Dzien',
@@ -38,13 +30,9 @@ class TTS_Type(Enum):
 
 class Interpreter:
     def __init__(self):
-        with open(CONFIG_PATH, "rb") as f:
-            cfg = tomllib.load(f)
-        api_key = cfg["openai"]["api_key"]
-        model = cfg["openai"].get("model", "gpt-4.1")
-        session_timeout = cfg["openai"].get("session_timeout_seconds", 300)
         instances = [_load(name) for name in _MODULES]
-        self.router = LLMRouter(instances, api_key, model, session_timeout=session_timeout)
+        self.router = LLMRouter(instances, OPENAI_API_KEY, OPENAI_MODEL,
+                                session_timeout=OPENAI_SESSION_TIMEOUT)
 
     def interpret(self, command: str, tts_type: TTS_Type = TTS_Type.NONE) -> CommandOutput:
         command = command.rstrip('.,? ').replace(', ', ' ').lower()

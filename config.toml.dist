@@ -18,9 +18,18 @@ dir = "./firmware"
 log_dir = "./audio_log"
 save_audio = false
 
+[sounds]
+# folder with the UI sounds (start.wav, end.wav)
+dir = "./sounds"
+
 [audio_server]
 # audio playing server
 url = "http://YOUR_AUDIO_SERVER_IP:1234"
+
+[mqtt]
+# MQTT broker (Tasmota / ESPHome devices)
+host = "YOUR_MQTT_BROKER_IP"
+port = 1883
 
 # webapp authorization
 [auth]

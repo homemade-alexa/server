@@ -2,16 +2,18 @@ import logging
 
 import requests
 
-logger = logging.getLogger(__name__)
+from config import AUDIO_SERVER_URL
 
-AUDIO_SERVER_HOST = "192.168.0.44"
-AUDIO_SERVER_PORT = 1234
+logger = logging.getLogger(__name__)
 
 
 class AudioClient:
     @staticmethod
     def send(filename: str) -> None:
-        url = f"http://{AUDIO_SERVER_HOST}:{AUDIO_SERVER_PORT}/api/play"
+        if not AUDIO_SERVER_URL:
+            logger.warning("[AudioClient] audio_server.url not configured, skipping")
+            return
+        url = f"{AUDIO_SERVER_URL}/api/play"
         try:
             logger.info(f"[AudioClient] sending {filename} to {url}")
             with open(filename, "rb") as f:

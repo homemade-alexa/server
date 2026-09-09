@@ -29,6 +29,10 @@ save_audio = false
 [audio_server]
 url = "http://YOUR_AUDIO_SERVER_IP:1234"   # server that plays WAV via aplay
 
+[mqtt]
+host = "YOUR_MQTT_BROKER_IP"               # MQTT broker (Tasmota / ESPHome)
+port = 1883
+
 [auth]
 password_hash = ""   # bcrypt: python -c "from src.helpers.Auth import hash_password; print(hash_password('yourpassword'))"
 jwt_secret    = ""   # random: python -c "import secrets; print(secrets.token_hex(32))"
@@ -177,6 +181,7 @@ server/
 ├── audio_log/         # optional WAV logs
 └── src/
     ├── server.py
+    ├── config.py              # single config.toml loader (all hosts/URLs)
     ├── helpers/
     │   ├── Auth.py            # JWT + bcrypt
     │   ├── AudioClient.py     # POST to audio_server

@@ -2,8 +2,6 @@ import asyncio
 import json
 import logging
 import os
-import sys
-from pathlib import Path
 from typing import Optional
 
 import requests
@@ -11,6 +9,21 @@ from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from command.Interpreter import Interpreter, TTS_Type
+from config import (  # noqa: F401  (re-eksport dla api/__init__.py, server.py)
+    AUDIO_LOG_DIR,
+    AUDIO_SERVER_URL,
+    AUTH_JWT_DAYS,
+    AUTH_JWT_SECRET,
+    AUTH_PASSWORD_HASH,
+    AUTH_USERNAME,
+    FIRMWARE_DIR,
+    HOST,
+    PORT,
+    SERVE_URL,
+    SOUNDS_DIR,
+    WEBAPP_BASE,
+    WEBAPP_DIR,
+)
 from helpers.AudioClient import AudioClient
 from helpers.Auth import verify_password, verify_token
 from helpers.DeviceRegistry import DeviceConnection, DeviceRegistry
@@ -21,34 +34,6 @@ from helpers.WavSaver import WavSaver
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
-
-_ROOT = Path(__file__).parent.parent.parent
-CONFIG_PATH = _ROOT / "config.toml"
-
-with open(CONFIG_PATH, "rb") as f:
-    _cfg = tomllib.load(f)
-
-HOST: str = _cfg["server"]["host"]
-PORT: int = _cfg["server"]["port"]
-SERVE_URL: str = _cfg["server"].get("serve_url", "").rstrip("/")
-FIRMWARE_DIR = Path(_cfg["firmware"]["dir"])
-AUDIO_LOG_DIR = Path(_cfg["audio"]["log_dir"])
-AUDIO_SERVER_URL: str = _cfg.get("audio_server", {}).get("url", "").rstrip("/")
-SOUNDS_DIR = Path(_cfg["sounds"]["dir"])
-
-_auth_cfg = _cfg.get("auth", {})
-AUTH_USERNAME: str = _auth_cfg.get("username", "")
-AUTH_PASSWORD_HASH: str = _auth_cfg.get("password_hash", "")
-AUTH_JWT_SECRET: str = _auth_cfg.get("jwt_secret", "")
-AUTH_JWT_DAYS: int = int(_auth_cfg.get("jwt_expire_days", 30))
-
-WEBAPP_DIR = _ROOT / "web"
-WEBAPP_BASE: str = _cfg.get("webapp", {}).get("base", "/alexa")
 
 FIRMWARE_DIR.mkdir(parents=True, exist_ok=True)
 AUDIO_LOG_DIR.mkdir(parents=True, exist_ok=True)

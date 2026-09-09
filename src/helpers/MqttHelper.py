@@ -2,10 +2,9 @@ import random
 from paho.mqtt import client as mqtt
 import logging
 
-logger = logging.getLogger(__name__)
+from config import MQTT_HOST, MQTT_PORT
 
-mqtt_host: str = '192.168.0.11'
-mqtt_port: int = 1883
+logger = logging.getLogger(__name__)
 
 
 class MqttHelper:
@@ -16,5 +15,5 @@ class MqttHelper:
 
     def publish(self, topic: str, msg: str):
         logger.debug(f'Publishing {msg} on topic {topic}')
-        self.mqtt.connect(mqtt_host, mqtt_port)
+        self.mqtt.connect(MQTT_HOST, MQTT_PORT)
         self.mqtt.publish(topic, msg)
