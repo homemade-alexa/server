@@ -55,11 +55,24 @@ def describe_job(job) -> str:
     return job.args[0] if job.args else "?"
 
 
+def _say(text: str) -> None:
+    filename = TTSHelper().say(text)
+    try:
+        AudioClient.send(filename)
+    finally:
+        os.remove(filename)
+
+
 def fire_action(tool_name: str, args: dict, command: str) -> None:
-    """Wykonuje zaplanowaną akcję modułu (bez komunikatu głosowego)."""
+    """Ogłasza głosowo i wykonuje zaplanowaną akcję modułu."""
     from command import registry  # import tutaj: helpers nie powinny zależeć od command przy ładowaniu
 
     log.info(f"[SCHEDULE] firing {tool_name}({args}) — {command!r}")
+    try:
+        _say(f"Wykonuję zaplanowane zadanie: {command}")
+    except Exception as e:
+        # Brak komunikatu nie powinien blokować samej akcji.
+        log.error(f"[SCHEDULE] announcement error: {e}")
     module = registry.get_module(tool_name)
     if module is None or not module.schedulable:
         log.error(f"[SCHEDULE] module {tool_name!r} not available or not schedulable")
@@ -74,8 +87,6 @@ def fire_action(tool_name: str, args: dict, command: str) -> None:
 def fire_reminder(text: str) -> None:
     log.info(f"[REMINDER] firing: {text!r}")
     try:
-        filename = TTSHelper().say(f"Przypominam zgodnie z życzeniem, że masz {text}")
-        AudioClient.send(filename)
-        os.remove(filename)
+        _say(f"Przypominam zgodnie z życzeniem, że masz {text}")
     except Exception as e:
         log.error(f"[REMINDER] error: {e}")
