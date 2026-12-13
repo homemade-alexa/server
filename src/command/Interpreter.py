@@ -4,6 +4,7 @@ import random
 from enum import Enum
 
 from command.IntentModule import CommandOutput
+from command import registry
 from command.LLMRouter import LLMRouter
 from config import OPENAI_API_KEY, OPENAI_MODEL, OPENAI_SESSION_TIMEOUT
 from helpers.TTSHelper import TTSHelper
@@ -15,7 +16,7 @@ _MODULES = [
     'Alexa', 'Stop', 'NowyTemat', 'Godzina', 'Dzien',
     'Pogoda', 'LampkaGwiazdka', 'LampkiBalkon', 'WszystkieLampki', 'LampkiKtore', 'StanLampek', 'Tv',
     'SimpleDialog', 'Powiedz',
-    'Przypomnienie', 'ListaPrzypomnien', 'UsunPrzypomnienie',
+    'Przypomnienie', 'ListaPrzypomnien', 'UsunPrzypomnienie', 'Zaplanuj',
 ]
 
 
@@ -33,6 +34,7 @@ class Interpreter:
         instances = [_load(name) for name in _MODULES]
         self.router = LLMRouter(instances, OPENAI_API_KEY, OPENAI_MODEL,
                                 session_timeout=OPENAI_SESSION_TIMEOUT)
+        registry.register(instances, self.router)
 
     def interpret(self, command: str, tts_type: TTS_Type = TTS_Type.NONE) -> CommandOutput:
         command = command.rstrip('.,? ').replace(', ', ' ').lower()

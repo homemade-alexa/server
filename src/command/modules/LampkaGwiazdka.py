@@ -7,6 +7,8 @@ logger = logging.getLogger(__name__)
 
 
 class LampkaGwiazdka(IntentModule):
+    schedulable = True
+
     @property
     def tool_name(self) -> str:
         return "lampka_gwiazdka"

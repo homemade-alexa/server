@@ -58,6 +58,7 @@ class Przypomnienie(IntentModule):
             "date",
             run_date=dt,
             args=[reminder_text],
+            name=reminder_text,
             misfire_grace_time=60,
         )
         log.info(f"[REMINDER] scheduled at {dt.isoformat()}: {reminder_text!r}")

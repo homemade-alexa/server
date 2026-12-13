@@ -48,6 +48,29 @@ def get_scheduler() -> AsyncIOScheduler:
     return _scheduler
 
 
+def describe_job(job) -> str:
+    """Czytelny opis zadania: jego nazwa, a dla starszych przypomnień (bez nazwy) — ich tekst."""
+    if job.name and job.name not in ("fire_reminder", "fire_action"):
+        return job.name
+    return job.args[0] if job.args else "?"
+
+
+def fire_action(tool_name: str, args: dict, command: str) -> None:
+    """Wykonuje zaplanowaną akcję modułu (bez komunikatu głosowego)."""
+    from command import registry  # import tutaj: helpers nie powinny zależeć od command przy ładowaniu
+
+    log.info(f"[SCHEDULE] firing {tool_name}({args}) — {command!r}")
+    module = registry.get_module(tool_name)
+    if module is None or not module.schedulable:
+        log.error(f"[SCHEDULE] module {tool_name!r} not available or not schedulable")
+        return
+    try:
+        output = module.execute(args)
+        log.info(f"[SCHEDULE] done: {output.label}")
+    except Exception as e:
+        log.error(f"[SCHEDULE] error: {e}")
+
+
 def fire_reminder(text: str) -> None:
     log.info(f"[REMINDER] firing: {text!r}")
     try:

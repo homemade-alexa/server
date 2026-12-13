@@ -10,6 +10,10 @@ class CommandOutput:
 
 
 class IntentModule:
+    # True = moduł wykonuje akcję, którą można zaplanować na później (narzędzie `zaplanuj`).
+    # execute(args) musi wtedy działać bez kontekstu rozmowy, a args muszą dać się zapisać (pickle).
+    schedulable: bool = False
+
     @property
     def tool_name(self) -> str:
         return self.__class__.__name__.lower()

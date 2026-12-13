@@ -141,8 +141,9 @@ User utterance → Interpreter.interpret()
 | `simple_dialog` | Love, goodnight, greeting | - |
 | `powiedz` | Repeat a specific phrase | - |
 | `przypomnienie` | Set reminder (APScheduler) | - |
-| `lista_przypomnien` | Show list of reminders | - |
-| `usun_przypomnienie` | Remove a reminder | - |
+| `lista_przypomnien` | List scheduled reminders and actions | - |
+| `usun_przypomnienie` | Remove a scheduled reminder or action | - |
+| `zaplanuj` | Schedule a one-off action ("wyłącz lampki na balkonie o 22:00") | - |
 
 ## Dependencies (requirements.txt)
 - `fastapi`, `uvicorn` — framework and server
@@ -198,4 +199,5 @@ python src/main.py
 - **Session management**: Monotonic timer with configurable timeout, history cleared on inactivity
 - **OTA**: Serves `.bin` files from `firmware/` directory, constructs URL from `serve_url` config
 - **Reminders**: APScheduler with SQLAlchemy job store (SQLite), fires TTS + audio playback
+- **Scheduled actions** (`zaplanuj`): the command is resolved right away by `LLMRouter.resolve()` (no history, only modules with `schedulable = True`), and the job stores `(tool_name, args, command)`. At run time `fire_action` looks the module up in `command/registry.py` and calls `execute(args)` silently, with no LLM call. To make a module schedulable, set `schedulable = True` (its `execute` must not depend on conversation context). The job's `name` is its human-readable description, shown by `lista_przypomnien` / `usun_przypomnienie`
 - **Auth**: bcrypt password hashing, JWT with HS256, configurable expiration

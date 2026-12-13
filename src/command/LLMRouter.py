@@ -14,7 +14,15 @@ SYSTEM_PROMPT = (
     "Masz do dyspozycji zestaw narzędzi. "
     "Jeśli wypowiedź użytkownika pasuje do jednego z nich — wywołaj odpowiednie narzędzie. "
     "Jeśli żadne narzędzie nie pasuje — odpowiedz krótko i uprzejmie jako asystentka. "
+    "Jeśli użytkownik chce, żeby akcja została wykonana w przyszłości (podaje godzinę lub za ile), "
+    "użyj narzędzia zaplanuj zamiast wykonywać akcję od razu. "
     "Nie stosuj emotikon. Odpowiadaj zwięźle."
+)
+
+RESOLVE_PROMPT = (
+    "Zamień polecenie użytkownika na wywołanie jednego z narzędzi. "
+    "Polecenie zostanie wykonane później, więc pomiń wszelkie wskazania czasu. "
+    "Jeśli żadne narzędzie nie pasuje, odpowiedz jednym słowem: brak."
 )
 
 _MAX_HISTORY_EXCHANGES = 10
@@ -29,6 +37,9 @@ class LLMRouter:
         self._tools = [
             {"type": "function", "function": m.tool_schema}
             for m in modules if m.tool_schema is not None
+        ]
+        self._schedulable_tools = [
+            t for t in self._tools if self._modules[t["function"]["name"]].schedulable
         ]
         self._api_key = api_key
         self._model = model
@@ -51,9 +62,38 @@ class LLMRouter:
         self._last_activity = now
 
         user_msg = {"role": "user", "content": phrase}
-        system_content = f"Aktualna data i godzina: {datetime.now().strftime('%Y-%m-%d %H:%M')}.\n{SYSTEM_PROMPT}"
-        messages = [{"role": "system", "content": system_content}] + self._history + [user_msg]
+        messages = [{"role": "system", "content": self._system(SYSTEM_PROMPT)}] + self._history + [user_msg]
+        choice = self._complete(messages, self._tools)
 
+        module, args = self._tool_call(choice)
+        if module:
+            return module, args
+
+        content = choice.get("content", "")
+        log.info(f"[LLMRouter] chat response: {content!r}")
+
+        self.remember(phrase, content)
+        return None, {"text": content}
+
+    def resolve(self, phrase: str) -> tuple[IntentModule | None, dict]:
+        """Map a command to a schedulable tool call, without history and without remembering it."""
+        if not self._schedulable_tools:
+            return None, {}
+        messages = [
+            {"role": "system", "content": self._system(RESOLVE_PROMPT)},
+            {"role": "user", "content": phrase},
+        ]
+        module, args = self._tool_call(self._complete(messages, self._schedulable_tools))
+        if module and not module.schedulable:
+            log.warning(f"[LLMRouter] resolve returned non-schedulable tool: {module.tool_name}")
+            return None, {}
+        return module, args
+
+    @staticmethod
+    def _system(prompt: str) -> str:
+        return f"Aktualna data i godzina: {datetime.now().strftime('%Y-%m-%d %H:%M')}.\n{prompt}"
+
+    def _complete(self, messages: list[dict], tools: list[dict]) -> dict:
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
@@ -61,7 +101,7 @@ class LLMRouter:
         body = {
             "model": self._model,
             "messages": messages,
-            "tools": self._tools,
+            "tools": tools,
             "tool_choice": "auto",
         }
         res = requests.post(
@@ -73,23 +113,20 @@ class LLMRouter:
         if 'error' in res:
             log.error(res)
 
-        choice = res["choices"][0]["message"]
+        return res["choices"][0]["message"]
 
-        if choice.get("tool_calls"):
-            tool_call = choice["tool_calls"][0]
-            name = tool_call["function"]["name"]
-            args = json.loads(tool_call["function"]["arguments"])
-            log.info(f"[LLMRouter] tool call → {name}({args})")
-            module = self._modules.get(name)
-            if module:
-                return module, args
+    def _tool_call(self, choice: dict) -> tuple[IntentModule | None, dict]:
+        if not choice.get("tool_calls"):
+            return None, {}
+        tool_call = choice["tool_calls"][0]
+        name = tool_call["function"]["name"]
+        args = json.loads(tool_call["function"]["arguments"])
+        log.info(f"[LLMRouter] tool call → {name}({args})")
+        module = self._modules.get(name)
+        if not module:
             log.warning(f"[LLMRouter] unknown tool: {name}")
-
-        content = choice.get("content", "")
-        log.info(f"[LLMRouter] chat response: {content!r}")
-
-        self.remember(phrase, content)
-        return None, {"text": content}
+            return None, {}
+        return module, args
 
     def remember(self, phrase: str, response: str) -> None:
         """Add one exchange to the conversation history, e.g. a module's question to the user."""

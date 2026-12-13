@@ -7,6 +7,8 @@ logger = logging.getLogger(__name__)
 
 
 class WszystkieLampki(IntentModule):
+    schedulable = True
+
     @property
     def tool_name(self) -> str:
         return "wszystkie_lampki"
