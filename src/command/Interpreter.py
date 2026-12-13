@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 _MODULES = [
     'Alexa', 'Stop', 'NowyTemat', 'Godzina', 'Dzien',
-    'Pogoda', 'Lampki', 'Tv',
+    'Pogoda', 'LampkaGwiazdka', 'LampkiBalkon', 'WszystkieLampki', 'LampkiKtore', 'StanLampek', 'Tv',
     'SimpleDialog', 'Powiedz',
     'Przypomnienie', 'ListaPrzypomnien', 'UsunPrzypomnienie',
 ]
@@ -55,5 +55,7 @@ class Interpreter:
             elif tts_type == TTS_Type.FILE:
                 output.filename = TTSHelper().say(phrase)
                 logger.info(f"[TTS] got response filename {output.filename}")
+            if output.extra.get("remember"):
+                self.router.remember(command, phrase)
 
         return output

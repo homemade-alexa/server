@@ -88,9 +88,12 @@ class LLMRouter:
         content = choice.get("content", "")
         log.info(f"[LLMRouter] chat response: {content!r}")
 
-        self._history.append(user_msg)
-        self._history.append({"role": "assistant", "content": content})
+        self.remember(phrase, content)
+        return None, {"text": content}
+
+    def remember(self, phrase: str, response: str) -> None:
+        """Add one exchange to the conversation history, e.g. a module's question to the user."""
+        self._history.append({"role": "user", "content": phrase})
+        self._history.append({"role": "assistant", "content": response})
         if len(self._history) > _MAX_HISTORY_EXCHANGES * 2:
             self._history = self._history[-_MAX_HISTORY_EXCHANGES * 2:]
-
-        return None, {"text": content}
